@@ -203,7 +203,25 @@ function done(part){if(dayT(todayK())[part])return;patchDay({t:{[part]:true}});h
 // ---------- capabilities ----------
 let smP=null,ttsP=null;
 
-const getTTS=()=>Promise.resolve(window.speechSynthesis&&window.SpeechSynthesisUtterance?{speak:(t,o)=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";u.rate=.9;const vs=speechSynthesis.getVoices(),v=vs.find(v=>v.lang==="en-US")||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;speechSynthesis.speak(u)}}:null);
+// Cihazdaki en dogal Ingilizce sesi sec. Ilk bulunani almak Mac'te "Albert", "Bad News" gibi eglence seslerine dusuyordu.
+const KOTU_SES=/^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Grandma|Grandpa|Eddy|Flo|Reed|Rocko|Sandy|Shelley|Deranged|Hysterical|Pipe Organ|İyi Haber|Kötü Haber|Org)(?![a-zçğıöşü])/i;
+// Ad yerellestirilebiliyor ("Kotu Haber", "Org"); teknik kimlik degismiyor.
+const KOTU_URI=/eloquence|speech\.synthesis\.voice\.(Albert|BadNews|Bahh|Bells|Boing|Bubbles|Cellos|GoodNews|Deranged|Hysterical|Organ|PipeOrgan|Princess|Trinoids|Whisper|Wobble|Zarvox|Junior|Ralph|Fred|Kathy|Superstar|Jester)/i;
+function sesPuani(v){
+ if(!/^en[-_]/i.test(v.lang)||KOTU_SES.test(v.name)||KOTU_URI.test(v.voiceURI||""))return -1;
+ const n=v.name;let p=0;
+ if(/Natural|Online/i.test(n))p+=100;            // Edge / Windows sinirsel sesler
+ if(/^Google US English/i.test(n))p+=90;          // Chrome
+ if(/^Google UK English/i.test(n))p+=80;
+ if(/Premium/i.test(n))p+=75;if(/Enhanced|Siri/i.test(n))p+=65; // Apple yuksek kalite
+ if(/^(Samantha|Ava|Allison|Zoe|Evan|Nathan|Tom|Susan|Serena|Daniel|Karen|Moira|Aaron|Nicky)\b/i.test(n))p+=40;
+ if(/en[-_]US/i.test(v.lang))p+=10;else if(/en[-_]GB/i.test(v.lang))p+=5;
+ return p;
+}
+let enIyiSes=null;
+function sesSec(){const vs=speechSynthesis.getVoices();let b=null,bp=-1;for(const v of vs){const p=sesPuani(v);if(p>bp){b=v;bp=p}}enIyiSes=b}
+if(window.speechSynthesis){sesSec();speechSynthesis.addEventListener?.("voiceschanged",sesSec)}
+const getTTS=()=>Promise.resolve(window.speechSynthesis&&window.SpeechSynthesisUtterance?{speak:(t,o)=>{speechSynthesis.cancel();if(!enIyiSes)sesSec();const u=new SpeechSynthesisUtterance(t);u.lang=enIyiSes?enIyiSes.lang:"en-US";u.rate=.9;if(enIyiSes)u.voice=enIyiSes;speechSynthesis.speak(u)}}:null);
 async function say(text){const t=await getTTS();if(!t)return;try{await t.speak(text,{language:"en",rate:.9})}catch(e){}}
 
 // ---------- header ----------
